@@ -1,0 +1,168 @@
+.study-groups-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.page-header h1 {
+    margin-bottom: 0.5rem;
+}
+
+.page-header p {
+    color: #666;
+    margin: 0;
+}
+
+.study-groups-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+
+.study-group-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background-color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.course-code {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #343a40;
+}
+
+.meeting-format {
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background-color: #e9ecef;
+    color: #343a40;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.study-group-card h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.course-title {
+    margin: 0;
+    color: #555;
+}
+
+.meeting-details {
+    padding: 0.75rem 0;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+}
+
+.meeting-details p {
+    margin: 0.25rem 0;
+}
+
+.group-description {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.meeting-link {
+    align-self: flex-start;
+    display: inline-block;
+    margin-top: 0.25rem;
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    background-color: #343a40;
+    color: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.meeting-link:hover {
+    background-color: #212529;
+    color: white;
+}
+
+.status-message {
+    margin-top: 2rem;
+}
+
+.error-message {
+    color: #b02a37;
+}
+
+.empty-state {
+    padding: 2rem;
+    border: 1px dashed #ccc;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.empty-state h2 {
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    margin: 0;
+    color: #666;
+}
+
+@media (max-width: 600px) {
+    .study-groups-page {
+        padding: 1.25rem 1rem;
+    }
+
+    .study-groups-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+.course-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.course-filter label {
+    font-weight: 600;
+}
+
+.course-filter select {
+    min-width: 240px;
+    max-width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: white;
+    color: #212529;
+}
+
+@media (max-width: 600px) {
+    .course-filter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .course-filter select {
+        width: 100%;
+    }
+}
