@@ -10,6 +10,11 @@
     <header class="page-header">
         <h1>Study Groups</h1>
         <p>Browse available study groups and find one that works for you.</p>
+        <AuthorizeView>
+            <Authorized>
+                <a class="create-group-link" href="/study-groups/create">Create study group</a>
+            </Authorized>
+        </AuthorizeView>
     </header>
 
     @if (isLoading)
