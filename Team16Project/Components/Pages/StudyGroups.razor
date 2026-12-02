@@ -1,0 +1,137 @@
+@page "/study-groups"
+@using Microsoft.EntityFrameworkCore
+@using Team16Project.Data
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Study Groups</PageTitle>
+
+<div class="study-groups-page">
+    <header class="page-header">
+        <h1>Study Groups</h1>
+        <p>Browse available study groups and find one that works for you.</p>
+    </header>
+
+    @if (isLoading)
+    {
+        <p class="status-message">Loading study groups...</p>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p class="status-message error-message">@errorMessage</p>
+    }
+    else if (studyGroups.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>No study groups yet</h2>
+            <p>There are no study groups available right now. Check back later!</p>
+        </div>
+    }
+    else
+    {
+        <div class="course-filter">
+            <label for="courseFilter">Filter by course:</label>
+
+            <select id="courseFilter" @bind="selectedCourseId">
+                <option value="">All courses</option>
+
+                @foreach (var course in courses)
+                {
+                    <option value="@course.Id">@course.Code - @course.Title</option>
+                }
+            </select>
+        </div>
+
+        @if (filteredStudyGroups.Count == 0)
+        {
+            <div class="empty-state">
+                <h2>No study groups for this course</h2>
+                <p>Try selecting another course or choose All courses.</p>
+            </div>
+        }
+        else
+        {
+            <div class="study-groups-list">
+                @foreach (var group in filteredStudyGroups)
+                {
+                    <article class="study-group-card" @key="group.Id">
+                        <div class="card-header">
+                            <span class="course-code">@group.Course.Code</span>
+                            <span class="meeting-format">@group.MeetingFormat</span>
+                        </div>
+
+                        <h2>@group.Title</h2>
+
+                        <p class="course-title">@group.Course.Title</p>
+
+                        <div class="meeting-details">
+                            <p>
+                                <strong>Date:</strong>
+                                @group.DateTime.ToString("ddd, MMM d, yyyy")
+                            </p>
+
+                            <p>
+                                <strong>Time:</strong>
+                                @group.DateTime.ToString("h:mm tt") UTC
+                            </p>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(group.Description))
+                        {
+                            <p class="group-description">@group.Description</p>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(group.MeetingLink))
+                        {
+                            <a class="meeting-link"
+                               href="@group.MeetingLink"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                Join meeting
+                            </a>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<StudyGroup> studyGroups = new();
+    private List<Course> courses = new();
+    private string selectedCourseId = "";
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private List<StudyGroup> filteredStudyGroups =>
+        string.IsNullOrEmpty(selectedCourseId)
+            ? studyGroups
+            : studyGroups
+                .Where(group => group.CourseId.ToString() == selectedCourseId)
+                .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            studyGroups = await DbContext.StudyGroups
+                .Include(group => group.Course)
+                .OrderBy(group => group.DateTime)
+                .ToListAsync();
+
+            courses = studyGroups
+                .Select(group => group.Course)
+                .DistinctBy(course => course.Id)
+                .OrderBy(course => course.Code)
+                .ToList();
+        }
+        catch
+        {
+            errorMessage = "We couldn't load the study groups. Please try again later.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -9,4 +9,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         : base(options)
     {
     }
+
+    public DbSet<StudyGroup> StudyGroups { get; set; }
+
+    public DbSet<Course> Courses { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<StudyGroup>()
+            .HasOne(sg => sg.Course)
+            .WithMany(c => c.StudyGroups)
+            .HasForeignKey(sg => sg.CourseId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
 }
