@@ -124,6 +124,22 @@
     color: #666;
 }
 
+.create-group-link {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    background-color: #343a40;
+    color: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.create-group-link:hover {
+    background-color: #212529;
+    color: white;
+}
+
 @media (max-width: 600px) {
     .study-groups-page {
         padding: 1.25rem 1rem;

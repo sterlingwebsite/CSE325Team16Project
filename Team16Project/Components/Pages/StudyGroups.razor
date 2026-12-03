@@ -2,6 +2,7 @@
 @using Microsoft.EntityFrameworkCore
 @using Team16Project.Data
 @inject ApplicationDbContext DbContext
+@rendermode InteractiveServer
 
 <PageTitle>Study Groups</PageTitle>
 
@@ -9,6 +10,11 @@
     <header class="page-header">
         <h1>Study Groups</h1>
         <p>Browse available study groups and find one that works for you.</p>
+        <AuthorizeView>
+            <Authorized>
+                <a class="create-group-link" href="/study-groups/create">Create study group</a>
+            </Authorized>
+        </AuthorizeView>
     </header>
 
     @if (isLoading)
@@ -19,29 +25,32 @@
     {
         <p class="status-message error-message">@errorMessage</p>
     }
-    else if (studyGroups.Count == 0)
-    {
-        <div class="empty-state">
-            <h2>No study groups yet</h2>
-            <p>There are no study groups available right now. Check back later!</p>
-        </div>
-    }
     else
     {
-        <div class="course-filter">
-            <label for="courseFilter">Filter by course:</label>
+        @if (courses.Count > 0)
+        {
+            <div class="course-filter">
+                <label for="courseFilter">Filter by course:</label>
 
-            <select id="courseFilter" @bind="selectedCourseId">
-                <option value="">All courses</option>
+                <select id="courseFilter" @bind="selectedCourseId">
+                    <option value="">All courses</option>
 
-                @foreach (var course in courses)
-                {
-                    <option value="@course.Id">@course.Code - @course.Title</option>
-                }
-            </select>
-        </div>
+                    @foreach (var course in courses)
+                    {
+                        <option value="@course.Id">@course.Code - @course.Title</option>
+                    }
+                </select>
+            </div>
+        }
 
-        @if (filteredStudyGroups.Count == 0)
+        @if (studyGroups.Count == 0)
+        {
+            <div class="empty-state">
+                <h2>No study groups yet</h2>
+                <p>There are no study groups available right now. Check back later!</p>
+            </div>
+        }
+        else if (filteredStudyGroups.Count == 0)
         {
             <div class="empty-state">
                 <h2>No study groups for this course</h2>
@@ -82,10 +91,7 @@
 
                         @if (!string.IsNullOrWhiteSpace(group.MeetingLink))
                         {
-                            <a class="meeting-link"
-                               href="@group.MeetingLink"
-                               target="_blank"
-                               rel="noopener noreferrer">
+                            <a class="meeting-link" href="@group.MeetingLink" target="_blank" rel="noopener noreferrer">
                                 Join meeting
                             </a>
                         }
@@ -114,16 +120,14 @@
     {
         try
         {
+            courses = await DbContext.Courses
+                .OrderBy(course => course.Code)
+                .ToListAsync();
+
             studyGroups = await DbContext.StudyGroups
                 .Include(group => group.Course)
                 .OrderBy(group => group.DateTime)
                 .ToListAsync();
-
-            courses = studyGroups
-                .Select(group => group.Course)
-                .DistinctBy(course => course.Id)
-                .OrderBy(course => course.Code)
-                .ToList();
         }
         catch
         {

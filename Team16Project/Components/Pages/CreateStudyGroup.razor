@@ -1,0 +1,183 @@
+@page "/study-groups/create"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.EntityFrameworkCore
+@using Team16Project.Data
+@inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Nav
+
+<PageTitle>Create Study Group</PageTitle>
+
+<div class="create-study-group-page">
+    <header class="page-header">
+        <h1>Create a study group</h1>
+        <p>Set up a study session for a course.</p>
+    </header>
+
+    @if (courses.Count == 0)
+    {
+        <p class="status-message">No courses are available yet. Add a course before creating a study group.</p>
+    }
+    else
+    {
+        <EditForm Model="model" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" role="alert" />
+
+            <div class="form-field">
+                <label for="title">Title</label>
+                <InputText id="title" @bind-Value="model.Title" />
+                <ValidationMessage For="() => model.Title" />
+            </div>
+
+            <div class="form-field">
+                <label for="course">Course</label>
+                <InputSelect id="course" @bind-Value="model.CourseId">
+                    <option value="">Select a course</option>
+                    @foreach (var course in courses)
+                    {
+                        <option value="@course.Id">@course.Code - @course.Title</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => model.CourseId" />
+            </div>
+
+            <div class="form-field">
+                <label for="date">Date</label>
+                <InputDate id="date" @bind-Value="model.Date" />
+                <ValidationMessage For="() => model.Date" />
+            </div>
+
+            <div class="form-field">
+                <label for="time">Time (UTC)</label>
+                <InputText id="time" type="time" @bind-Value="model.Time" />
+                <ValidationMessage For="() => model.Time" />
+            </div>
+
+            <div class="form-field">
+                <label for="format">Meeting format</label>
+                <InputSelect id="format" @bind-Value="model.MeetingFormat">
+                    <option value="">Select a format</option>
+                    <option value="Online">Online</option>
+                    <option value="In-Person">In-Person</option>
+                </InputSelect>
+                <ValidationMessage For="() => model.MeetingFormat" />
+            </div>
+
+            <div class="form-field">
+                <label for="link">Meeting link (optional)</label>
+                <InputText id="link" @bind-Value="model.MeetingLink" />
+                <ValidationMessage For="() => model.MeetingLink" />
+            </div>
+
+            <div class="form-field">
+                <label for="description">Description (optional)</label>
+                <InputTextArea id="description" @bind-Value="model.Description" rows="4" />
+                <ValidationMessage For="() => model.Description" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="status-message error-message">@errorMessage</p>
+            }
+
+            <button type="submit" disabled="@isSaving">Create group</button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private List<Course> courses = new();
+    private StudyGroupForm model = new();
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        courses = await DbContext.Courses
+            .OrderBy(course => course.Code)
+            .ToListAsync();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+        {
+            errorMessage = "You need to be logged in to create a study group.";
+            isSaving = false;
+            return;
+        }
+
+        if (!TimeOnly.TryParse(model.Time, out var time))
+        {
+            errorMessage = "Please enter a valid time.";
+            isSaving = false;
+            return;
+        }
+
+        // Store as UTC. Npgsql requires a UTC kind for timestamp columns.
+        var dateTime = DateTime.SpecifyKind(
+            model.Date!.Value.Date + time.ToTimeSpan(),
+            DateTimeKind.Utc);
+
+        if (dateTime < DateTime.UtcNow)
+        {
+            errorMessage = "The meeting time must be in the future.";
+            isSaving = false;
+            return;
+        }
+
+        var group = new StudyGroup
+        {
+            Title = model.Title.Trim(),
+            CourseId = model.CourseId!.Value,
+            DateTime = dateTime,
+            MeetingFormat = model.MeetingFormat,
+            MeetingLink = string.IsNullOrWhiteSpace(model.MeetingLink) ? null : model.MeetingLink.Trim(),
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
+            CreatorId = userId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        DbContext.StudyGroups.Add(group);
+        await DbContext.SaveChangesAsync();
+
+        Nav.NavigateTo("/study-groups");
+    }
+
+    private class StudyGroupForm
+    {
+        [Required(ErrorMessage = "Please enter a title.")]
+        [StringLength(100, ErrorMessage = "Keep the title under 100 characters.")]
+        public string Title { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please select a course.")]
+        public int? CourseId { get; set; }
+
+        [Required(ErrorMessage = "Please choose a date.")]
+        public DateTime? Date { get; set; }
+
+        [Required(ErrorMessage = "Please choose a time.")]
+        public string Time { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please select a meeting format.")]
+        public string MeetingFormat { get; set; } = string.Empty;
+
+        [Url(ErrorMessage = "Please enter a valid URL, such as https://meet.example.com.")]
+        public string? MeetingLink { get; set; }
+
+        [StringLength(500, ErrorMessage = "Keep the description under 500 characters.")]
+        public string? Description { get; set; }
+    }
+}
