@@ -14,6 +14,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<Team16Project.Services.MyStudyGroupsService>();
+
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication(options =>
     {

@@ -1,0 +1,142 @@
+@page "/calendar"
+@attribute [Authorize]
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Team16Project.Data
+@using Team16Project.Services
+@inject MyStudyGroupsService MyGroups
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>My Calendar</PageTitle>
+
+<div class="calendar-page">
+    <header class="page-header">
+        <h1>My Calendar</h1>
+        <p>Study groups you created or joined. Times are shown in UTC.</p>
+    </header>
+
+    <div class="calendar-toolbar">
+        <div class="month-nav">
+            <a class="nav-button" href="/calendar?month=@ToQuery(monthStart.AddMonths(-1))" aria-label="Previous month">&lsaquo; Prev</a>
+            <h2>@monthStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</h2>
+            <a class="nav-button" href="/calendar?month=@ToQuery(monthStart.AddMonths(1))" aria-label="Next month">Next &rsaquo;</a>
+        </div>
+        <div class="toolbar-right">
+            <a class="today-link" href="/calendar">Today</a>
+            <span class="legend"><span class="swatch created"></span>Created</span>
+            <span class="legend"><span class="swatch joined"></span>Joined</span>
+        </div>
+    </div>
+
+    <div class="calendar-grid" role="grid" aria-label="@monthStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture)">
+        @foreach (var dayName in DayNames)
+        {
+            <div class="day-name" role="columnheader">@dayName</div>
+        }
+
+        @for (var day = gridStart; day < gridEnd; day = day.AddDays(1))
+        {
+            var inMonth = day.Month == monthStart.Month;
+            var isToday = day == today;
+            var events = groupsByDay.TryGetValue(day, out var found) ? found : null;
+
+            <div class="day-cell @(inMonth ? "" : "other-month") @(isToday ? "today" : "")" role="gridcell">
+                <span class="day-number">@day.Day</span>
+                @if (events is not null)
+                {
+                    @foreach (var item in events)
+                    {
+                        <div class="event @RoleClass(item.Role)"
+                             title="@item.Group.DateTime.ToString("h:mm tt") UTC · @item.Group.Title (@item.Group.Course.Code, @item.Group.MeetingFormat)">
+                            <span class="event-time">@item.Group.DateTime.ToString("h:mm tt")</span>
+                            <span class="event-title">@item.Group.Title</span>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+
+    <section class="month-agenda">
+        <h2>This month</h2>
+        @if (monthGroups.Count == 0)
+        {
+            <div class="empty-state">
+                <p>No study groups scheduled in @monthStart.ToString("MMMM", CultureInfo.InvariantCulture).</p>
+                <a class="create-group-link" href="/study-groups/create">Create study group</a>
+            </div>
+        }
+        else
+        {
+            <ul class="agenda-list">
+                @foreach (var item in monthGroups)
+                {
+                    <li class="agenda-item">
+                        <div class="agenda-date">
+                            <span class="agenda-day">@item.Group.DateTime.ToString("ddd")</span>
+                            <span class="agenda-num">@item.Group.DateTime.Day</span>
+                        </div>
+                        <div class="agenda-body">
+                            <strong>@item.Group.Title</strong>
+                            <span class="muted">@item.Group.DateTime.ToString("h:mm tt") UTC · @item.Group.Course.Code · @item.Group.MeetingFormat</span>
+                        </div>
+                        <span class="role-badge @RoleClass(item.Role)">@item.Role</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    // Month to show, as yyyy-MM. Defaults to the current month.
+    [SupplyParameterFromQuery]
+    public string? Month { get; set; }
+
+    private static readonly string[] DayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    private DateTime monthStart;
+    private DateTime gridStart;
+    private DateTime gridEnd;
+    private DateTime today;
+    private List<MyStudyGroup> monthGroups = new();
+    private Dictionary<DateTime, List<MyStudyGroup>> groupsByDay = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        today = DateTime.UtcNow.Date;
+
+        monthStart = DateTime.TryParseExact(Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? new DateTime(parsed.Year, parsed.Month, 1, 0, 0, 0, DateTimeKind.Utc)
+            : new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // Full weeks, Sunday through Saturday, covering the whole month.
+        gridStart = monthStart.AddDays(-(int)monthStart.DayOfWeek);
+        var monthEnd = monthStart.AddMonths(1);
+        var weeks = (int)Math.Ceiling((monthEnd - gridStart).TotalDays / 7);
+        gridEnd = gridStart.AddDays(weeks * 7);
+
+        var user = await UserManager.GetUserAsync((await AuthState).User);
+        if (user is null)
+        {
+            return;
+        }
+
+        var groups = await MyGroups.GetForUserAsync(user.Id, gridStart, gridEnd);
+
+        groupsByDay = groups
+            .GroupBy(m => m.Group.DateTime.Date)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        monthGroups = groups
+            .Where(m => m.Group.DateTime >= monthStart && m.Group.DateTime < monthEnd)
+            .ToList();
+    }
+
+    private static string ToQuery(DateTime month) => month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    private static string RoleClass(MyGroupRole role) => role == MyGroupRole.Created ? "created" : "joined";
+}

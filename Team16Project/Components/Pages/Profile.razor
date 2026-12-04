@@ -1,9 +1,9 @@
 @page "/profile"
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.EntityFrameworkCore
 @using Team16Project.Data
-@inject ApplicationDbContext DbContext
+@using Team16Project.Services
+@inject MyStudyGroupsService MyGroups
 @inject UserManager<ApplicationUser> UserManager
 
 <PageTitle>My Profile</PageTitle>
@@ -16,6 +16,7 @@
         {
             <p class="profile-bio">@user.Bio</p>
         }
+        <a class="calendar-link" href="/calendar">View my calendar</a>
     </section>
 
     <section class="profile-section">
@@ -24,70 +25,15 @@
             <a class="create-group-link" href="/study-groups/create">Create study group</a>
         </div>
 
-        @if (upcomingGroups.Count == 0 && pastGroups.Count == 0)
-        {
-            <div class="empty-state">
-                <p>You haven't created any study groups yet.</p>
-            </div>
-        }
-        else
-        {
-            @if (upcomingGroups.Count == 0)
-            {
-                <p class="muted">You have no upcoming study groups.</p>
-            }
-            else
-            {
-                <div class="study-groups-list">
-                    @foreach (var group in upcomingGroups)
-                    {
-                        <article class="study-group-card @(group == upcomingGroups[0] ? "next-up" : "")">
-                            @if (group == upcomingGroups[0])
-                            {
-                                <span class="next-up-label">Next up</span>
-                            }
-                            <div class="card-header">
-                                <span class="course-code">@group.Course.Code</span>
-                                <span class="meeting-format">@group.MeetingFormat</span>
-                            </div>
-                            <h3>@group.Title</h3>
-                            <div class="meeting-details">
-                                <p><strong>Date:</strong> @group.DateTime.ToString("ddd, MMM d, yyyy")</p>
-                                <p><strong>Time:</strong> @group.DateTime.ToString("h:mm tt") UTC</p>
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(group.MeetingLink))
-                            {
-                                <a class="meeting-link" href="@group.MeetingLink" target="_blank" rel="noopener noreferrer">Join meeting</a>
-                            }
-                        </article>
-                    }
-                </div>
-            }
-
-            @if (pastGroups.Count > 0)
-            {
-                <h3 class="past-heading">Past groups</h3>
-                <ul class="past-list">
-                    @foreach (var group in pastGroups)
-                    {
-                        <li>
-                            <span class="course-code">@group.Course.Code</span>
-                            @group.Title
-                            <span class="muted">· @group.DateTime.ToString("MMM d, yyyy")</span>
-                        </li>
-                    }
-                </ul>
-            }
-        }
+        @RenderGroups(MyGroupRole.Created, "You haven't created any study groups yet.")
     </section>
 
     <section class="profile-section">
         <div class="section-header">
             <h2>Groups I joined</h2>
         </div>
-        <div class="empty-state">
-            <p>Joining study groups isn't available yet. Groups you join will show up here.</p>
-        </div>
+
+        @RenderGroups(MyGroupRole.Joined, "You haven't joined any study groups yet.")
     </section>
 </div>
 
@@ -96,8 +42,8 @@
     private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private ApplicationUser? user;
-    private List<StudyGroup> upcomingGroups = new();
-    private List<StudyGroup> pastGroups = new();
+    private List<MyStudyGroup> myGroups = new();
+    private StudyGroup? nextUp;
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,22 +54,75 @@
             return;
         }
 
-        var myGroups = await DbContext.StudyGroups
-            .Include(group => group.Course)
-            .Where(group => group.CreatorId == user.Id)
-            .AsNoTracking()
-            .ToListAsync();
+        myGroups = await MyGroups.GetForUserAsync(user.Id);
 
         var now = DateTime.UtcNow;
-
-        upcomingGroups = myGroups
-            .Where(group => group.DateTime >= now)
-            .OrderBy(group => group.DateTime)
-            .ToList();
-
-        pastGroups = myGroups
-            .Where(group => group.DateTime < now)
-            .OrderByDescending(group => group.DateTime)
-            .ToList();
+        nextUp = myGroups
+            .Select(m => m.Group)
+            .FirstOrDefault(g => g.DateTime >= now);
     }
+
+    private RenderFragment RenderGroups(MyGroupRole role, string emptyMessage) => __builder =>
+    {
+        var now = DateTime.UtcNow;
+        var groups = myGroups.Where(m => m.Role == role).Select(m => m.Group).ToList();
+        var upcoming = groups.Where(g => g.DateTime >= now).OrderBy(g => g.DateTime).ToList();
+        var past = groups.Where(g => g.DateTime < now).OrderByDescending(g => g.DateTime).ToList();
+
+        if (groups.Count == 0)
+        {
+            <div class="empty-state">
+                <p>@emptyMessage</p>
+            </div>
+            return;
+        }
+
+        if (upcoming.Count == 0)
+        {
+            <p class="muted">No upcoming study groups.</p>
+        }
+        else
+        {
+            <div class="study-groups-list">
+                @foreach (var group in upcoming)
+                {
+                    var isNext = group == nextUp;
+                    <article class="study-group-card @(isNext ? "next-up" : "")">
+                        @if (isNext)
+                        {
+                            <span class="next-up-label">Next up</span>
+                        }
+                        <div class="card-header">
+                            <span class="course-code">@group.Course.Code</span>
+                            <span class="meeting-format">@group.MeetingFormat</span>
+                        </div>
+                        <h3>@group.Title</h3>
+                        <div class="meeting-details">
+                            <p><strong>Date:</strong> @group.DateTime.ToString("ddd, MMM d, yyyy")</p>
+                            <p><strong>Time:</strong> @group.DateTime.ToString("h:mm tt") UTC</p>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(group.MeetingLink))
+                        {
+                            <a class="meeting-link" href="@group.MeetingLink" target="_blank" rel="noopener noreferrer">Join meeting</a>
+                        }
+                    </article>
+                }
+            </div>
+        }
+
+        if (past.Count > 0)
+        {
+            <h3 class="past-heading">Past groups</h3>
+            <ul class="past-list">
+                @foreach (var group in past)
+                {
+                    <li>
+                        <span class="course-code">@group.Course.Code</span>
+                        @group.Title
+                        <span class="muted">· @group.DateTime.ToString("MMM d, yyyy")</span>
+                    </li>
+                }
+            </ul>
+        }
+    };
 }

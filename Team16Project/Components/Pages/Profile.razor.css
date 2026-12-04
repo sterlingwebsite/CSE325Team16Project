@@ -177,3 +177,10 @@
         grid-template-columns: 1fr;
     }
 }
+
+.calendar-link {
+    display: inline-block;
+    margin-top: 1rem;
+    color: #343a40;
+    font-weight: 600;
+}
