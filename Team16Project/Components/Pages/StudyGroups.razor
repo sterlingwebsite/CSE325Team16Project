@@ -1,7 +1,9 @@
 @page "/study-groups"
 @using Microsoft.EntityFrameworkCore
 @using Team16Project.Data
+@using System.Security.Claims
 @inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthStateProvider
 @rendermode InteractiveServer
 
 <PageTitle>Study Groups</PageTitle>
@@ -95,6 +97,23 @@
                                 Join meeting
                             </a>
                         }
+
+                        @if (currentUserId is not null && group.CreatorId == currentUserId)
+                        {
+                            <div class="owner-actions">
+                                @if (confirmDeleteId == group.Id)
+                                {
+                                    <span>Delete this group?</span>
+                                    <button class="danger-button" @onclick="() => DeleteGroup(group.Id)">Yes, delete</button>
+                                    <button class="secondary-button" @onclick="() => confirmDeleteId = null">Cancel</button>
+                                }
+                                else
+                                {
+                                    <a class="secondary-button" href="/study-groups/@group.Id/edit">Edit</a>
+                                    <button class="danger-button" @onclick="() => confirmDeleteId = group.Id">Delete</button>
+                                }
+                            </div>
+                        }
                     </article>
                 }
             </div>
@@ -108,6 +127,8 @@
     private string selectedCourseId = "";
     private bool isLoading = true;
     private string? errorMessage;
+    private string? currentUserId;
+    private int? confirmDeleteId;
 
     private List<StudyGroup> filteredStudyGroups =>
         string.IsNullOrEmpty(selectedCourseId)
@@ -120,6 +141,9 @@
     {
         try
         {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
             courses = await DbContext.Courses
                 .OrderBy(course => course.Code)
                 .ToListAsync();
@@ -137,5 +161,22 @@
         {
             isLoading = false;
         }
+    }
+
+    private async Task DeleteGroup(int id)
+    {
+        confirmDeleteId = null;
+
+        var group = await DbContext.StudyGroups.FirstOrDefaultAsync(g => g.Id == id);
+
+        // Re-check ownership on the server; the buttons alone aren't a security boundary.
+        if (group is null || currentUserId is null || group.CreatorId != currentUserId)
+        {
+            return;
+        }
+
+        DbContext.StudyGroups.Remove(group);
+        await DbContext.SaveChangesAsync();
+        studyGroups.RemoveAll(g => g.Id == id);
     }
 }

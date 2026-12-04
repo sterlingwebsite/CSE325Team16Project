@@ -182,3 +182,43 @@
         width: 100%;
     }
 }
+.owner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid #eee;
+}
+
+.secondary-button,
+.danger-button {
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.secondary-button {
+    border: 1px solid #343a40;
+    background-color: white;
+    color: #343a40;
+}
+
+.secondary-button:hover {
+    background-color: #f1f3f5;
+    color: #343a40;
+}
+
+.danger-button {
+    border: 1px solid #b02a37;
+    background-color: #b02a37;
+    color: white;
+}
+
+.danger-button:hover {
+    background-color: #8f1f2b;
+}

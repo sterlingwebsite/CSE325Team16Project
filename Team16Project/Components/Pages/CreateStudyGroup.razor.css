@@ -91,3 +91,7 @@ button[type="submit"]:disabled {
         padding: 1.25rem 1rem;
     }
 }
+.cancel-link {
+    margin-left: 1rem;
+    color: #343a40;
+}
