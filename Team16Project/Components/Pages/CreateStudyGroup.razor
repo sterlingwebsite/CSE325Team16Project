@@ -1,4 +1,5 @@
 @page "/study-groups/create"
+@page "/study-groups/{Id:int}/edit"
 @rendermode InteractiveServer
 @attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
@@ -11,15 +12,24 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Nav
 
-<PageTitle>Create Study Group</PageTitle>
+<PageTitle>@(IsEdit ? "Edit Study Group" : "Create Study Group")</PageTitle>
 
 <div class="create-study-group-page">
     <header class="page-header">
-        <h1>Create a study group</h1>
-        <p>Set up a study session for a course.</p>
+        <h1>@(IsEdit ? "Edit study group" : "Create a study group")</h1>
+        <p>@(IsEdit ? "Update the details of your study session." : "Set up a study session for a course.")</p>
     </header>
 
-    @if (courses.Count == 0)
+    @if (isLoading)
+    {
+        <p class="status-message">Loading...</p>
+    }
+    else if (loadError is not null)
+    {
+        <p class="status-message error-message">@loadError</p>
+        <a href="/study-groups">Back to study groups</a>
+    }
+    else if (courses.Count == 0)
     {
         <p class="status-message">No courses are available yet. Add a course before creating a study group.</p>
     }
@@ -86,7 +96,11 @@
                 <p class="status-message error-message">@errorMessage</p>
             }
 
-            <button type="submit" disabled="@isSaving">Create group</button>
+            <button type="submit" disabled="@isSaving">@(IsEdit ? "Save changes" : "Create group")</button>
+            @if (IsEdit)
+            {
+                <a class="cancel-link" href="/study-groups">Cancel</a>
+            }
         </EditForm>
     }
 </div>
@@ -97,11 +111,56 @@
     private bool isSaving;
     private string? errorMessage;
 
+    [Parameter]
+    public int? Id { get; set; }
+
+    private bool IsEdit => Id.HasValue;
+    private bool isLoading = true;
+    private string? loadError;
+
     protected override async Task OnInitializedAsync()
     {
         courses = await DbContext.Courses
             .OrderBy(course => course.Code)
             .ToListAsync();
+
+        if (IsEdit)
+        {
+            var group = await DbContext.StudyGroups
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.Id == Id);
+
+            if (group is null)
+            {
+                loadError = "That study group could not be found.";
+            }
+            else if (group.CreatorId != await GetUserIdAsync())
+            {
+                loadError = "Only the person who created this study group can edit it.";
+            }
+            else
+            {
+                // Start from the group's saved values so nothing is overwritten unless changed.
+                model = new StudyGroupForm
+                {
+                    Title = group.Title,
+                    CourseId = group.CourseId,
+                    Date = group.DateTime.Date,
+                    Time = group.DateTime.ToString("HH:mm"),
+                    MeetingFormat = group.MeetingFormat,
+                    MeetingLink = group.MeetingLink,
+                    Description = group.Description
+                };
+            }
+        }
+
+        isLoading = false;
+    }
+
+    private async Task<string?> GetUserIdAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 
     private async Task HandleValidSubmit()
@@ -135,6 +194,29 @@
         {
             errorMessage = "The meeting time must be in the future.";
             isSaving = false;
+            return;
+        }
+
+        if (IsEdit)
+        {
+            var existing = await DbContext.StudyGroups.FirstOrDefaultAsync(g => g.Id == Id);
+
+            if (existing is null || existing.CreatorId != userId)
+            {
+                errorMessage = "You can only edit study groups you created.";
+                isSaving = false;
+                return;
+            }
+
+            existing.Title = model.Title.Trim();
+            existing.CourseId = model.CourseId!.Value;
+            existing.DateTime = dateTime;
+            existing.MeetingFormat = model.MeetingFormat;
+            existing.MeetingLink = string.IsNullOrWhiteSpace(model.MeetingLink) ? null : model.MeetingLink.Trim();
+            existing.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+
+            await DbContext.SaveChangesAsync();
+            Nav.NavigateTo("/study-groups");
             return;
         }
 
