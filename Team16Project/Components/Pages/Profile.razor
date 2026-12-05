@@ -10,13 +10,16 @@
 
 <div class="profile-page">
     <section class="profile-card">
-        <h1>My Profile</h1>
+        <h1>@(string.IsNullOrWhiteSpace(user?.DisplayName) ? "My Profile" : user.DisplayName)</h1>
         <p class="profile-email">@user?.Email</p>
         @if (!string.IsNullOrWhiteSpace(user?.Bio))
         {
             <p class="profile-bio">@user.Bio</p>
         }
-        <a class="calendar-link" href="/calendar">View my calendar</a>
+        <div class="profile-actions">
+            <a class="calendar-link" href="/calendar">View my calendar</a>
+            <a class="edit-profile-link" href="/profile/edit">Edit profile</a>
+        </div>
     </section>
 
     <section class="profile-section">

@@ -1,0 +1,120 @@
+@page "/profile/edit"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Team16Project.Data
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Nav
+
+<PageTitle>Edit Profile</PageTitle>
+
+<div class="edit-profile-page">
+    <header class="page-header">
+        <h1>Edit profile</h1>
+        <p>Update how classmates see you.</p>
+    </header>
+
+    @if (user is null)
+    {
+        <p class="status-message">Loading profile...</p>
+    }
+    else
+    {
+        <EditForm Model="model" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" role="alert" />
+
+            <div class="form-field">
+                <label for="email">Email</label>
+                <input id="email" type="email" value="@user.Email" disabled />
+                <small>Email can't be changed here.</small>
+            </div>
+
+            <div class="form-field">
+                <label for="displayName">Display name</label>
+                <InputText id="displayName" @bind-Value="model.DisplayName" />
+                <ValidationMessage For="() => model.DisplayName" />
+            </div>
+
+            <div class="form-field">
+                <label for="bio">Bio (optional)</label>
+                <InputTextArea id="bio" rows="4" @bind-Value="model.Bio" />
+                <ValidationMessage For="() => model.Bio" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="status-message error-message">@errorMessage</p>
+            }
+
+            <div class="form-actions">
+                <button type="submit" disabled="@isSaving">Save profile</button>
+                <a class="cancel-link" href="/profile">Cancel</a>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private ApplicationUser? user;
+    private ProfileForm model = new();
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        user = await UserManager.GetUserAsync(authState.User);
+
+        if (user is null)
+        {
+            Nav.NavigateTo("/Account/Login", forceLoad: true);
+            return;
+        }
+
+        model = new ProfileForm
+        {
+            DisplayName = user.DisplayName ?? string.Empty,
+            Bio = user.Bio ?? string.Empty
+        };
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (user is null)
+        {
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = null;
+
+        user.DisplayName = model.DisplayName.Trim();
+        user.Bio = string.IsNullOrWhiteSpace(model.Bio) ? null : model.Bio.Trim();
+
+        var result = await UserManager.UpdateAsync(user);
+        isSaving = false;
+
+        if (result.Succeeded)
+        {
+            Nav.NavigateTo("/profile");
+        }
+        else
+        {
+            errorMessage = "We couldn't save your profile. Please try again.";
+        }
+    }
+
+    private class ProfileForm
+    {
+        [Required(ErrorMessage = "Please enter a display name.")]
+        [StringLength(50, ErrorMessage = "Keep the display name under 50 characters.")]
+        public string DisplayName { get; set; } = string.Empty;
+
+        [StringLength(500, ErrorMessage = "Keep the bio under 500 characters.")]
+        public string Bio { get; set; } = string.Empty;
+    }
+}
