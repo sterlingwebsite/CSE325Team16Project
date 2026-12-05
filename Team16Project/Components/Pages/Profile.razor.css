@@ -178,9 +178,38 @@
     }
 }
 
-.calendar-link {
-    display: inline-block;
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
     margin-top: 1rem;
-    color: #343a40;
+}
+
+.calendar-link,
+.edit-profile-link {
+    display: inline-block;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
     font-weight: 600;
+    text-decoration: none;
+}
+
+.calendar-link {
+    background-color: #343a40;
+    color: white;
+}
+
+.calendar-link:hover {
+    background-color: #212529;
+    color: white;
+}
+
+.edit-profile-link {
+    border: 1px solid #343a40;
+    color: #343a40;
+}
+
+.edit-profile-link:hover {
+    background-color: #f1f3f5;
 }
