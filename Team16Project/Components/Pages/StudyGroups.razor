@@ -205,7 +205,6 @@
         var group = await DbContext.StudyGroups
             .FirstOrDefaultAsync(g => g.Id == groupId);
 
-        // The group must exist and the creator cannot join their own group.
         if (group is null)
             return;
 
@@ -261,7 +260,6 @@
 
         var group = await DbContext.StudyGroups.FirstOrDefaultAsync(g => g.Id == id);
 
-        // Re-check ownership on the server; the buttons alone aren't a security boundary.
         if (group is null || currentUserId is null || group.CreatorId != currentUserId)
         {
             return;

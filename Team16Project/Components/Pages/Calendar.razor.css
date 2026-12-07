@@ -266,7 +266,6 @@
     color: white;
 }
 
-/* On small screens the grid shows colored markers only; the list below has the details. */
 @media (max-width: 700px) {
     .calendar-page {
         padding: 1.25rem 1rem;

@@ -11,10 +11,6 @@ public enum MyGroupRole
 
 public record MyStudyGroup(StudyGroup Group, MyGroupRole Role);
 
-/// <summary>
-/// The study groups that belong to a user: the ones they created and the ones they joined.
-/// Used by the profile page and the calendar so both stay in sync.
-/// </summary>
 public class MyStudyGroupsService
 {
     private readonly ApplicationDbContext _db;
@@ -24,10 +20,6 @@ public class MyStudyGroupsService
         _db = db;
     }
 
-    /// <summary>
-    /// Returns the user's created and joined groups, ordered by meeting time.
-    /// Pass fromUtc/toUtc to limit the results to a date range (toUtc is exclusive).
-    /// </summary>
     public async Task<List<MyStudyGroup>> GetForUserAsync(string userId, DateTime? fromUtc = null, DateTime? toUtc = null)
     {
         var created = await InRange(_db.StudyGroups.Where(g => g.CreatorId == userId), fromUtc, toUtc)

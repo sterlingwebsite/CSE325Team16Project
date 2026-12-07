@@ -92,7 +92,6 @@
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = default!;
 
-    // Month to show, as yyyy-MM. Defaults to the current month.
     [SupplyParameterFromQuery]
     public string? Month { get; set; }
 
@@ -113,7 +112,6 @@
             ? new DateTime(parsed.Year, parsed.Month, 1, 0, 0, 0, DateTimeKind.Utc)
             : new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        // Full weeks, Sunday through Saturday, covering the whole month.
         gridStart = monthStart.AddDays(-(int)monthStart.DayOfWeek);
         var monthEnd = monthStart.AddMonths(1);
         var weeks = (int)Math.Ceiling((monthEnd - gridStart).TotalDays / 7);
