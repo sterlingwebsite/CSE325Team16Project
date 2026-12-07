@@ -9,4 +9,6 @@ public class ApplicationUser : IdentityUser
 
     // Shown on the user profile card.
     public string? Bio { get; set; }
+
+     public ICollection<StudyGroupMember> StudyGroupMemberships { get; set; } = new List<StudyGroupMember>();
 }

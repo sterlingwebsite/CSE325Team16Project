@@ -98,6 +98,42 @@
                             </a>
                         }
 
+                        <div class="members-section">
+                        <h3>Members (@group.Members.Count)</h3>
+
+                        @if (group.Members.Any())
+                        {
+                            <ul class="members-list">
+                                @foreach (var member in group.Members)
+                                {
+                                    <li>@(member.User.UserName ?? member.User.Email)</li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p>No members yet. Be the first to join!</p>
+                        }
+                    </div>
+
+                    @if (currentUserId is not null && group.CreatorId != currentUserId)
+                {
+                    @if (group.Members.Any(m => m.UserId == currentUserId))
+                    {
+                        <button class="leave-button"
+                                @onclick="() => LeaveGroup(group.Id)">
+                            Leave Group
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="join-button"
+                                @onclick="() => JoinGroup(group.Id)">
+                            Join Group
+                        </button>
+                    }
+                }
+
                         @if (currentUserId is not null && group.CreatorId == currentUserId)
                         {
                             <div class="owner-actions">
@@ -149,10 +185,12 @@
                 .ToListAsync();
 
             studyGroups = await DbContext.StudyGroups
-                .Include(group => group.Course)
-                .OrderBy(group => group.DateTime)
-                .ToListAsync();
-        }
+            .Include(group => group.Course)
+            .Include(group => group.Members)
+                .ThenInclude(member => member.User)
+            .OrderBy(group => group.DateTime)
+            .ToListAsync();
+                }
         catch
         {
             errorMessage = "We couldn't load the study groups. Please try again later.";
@@ -163,6 +201,64 @@
         }
     }
 
+    private async Task JoinGroup(int groupId)
+{
+        if (currentUserId is null)
+            return;
+
+        var group = await DbContext.StudyGroups
+            .FirstOrDefaultAsync(g => g.Id == groupId);
+
+        // The group must exist and the creator cannot join their own group.
+        if (group is null || group.CreatorId == currentUserId)
+            return;
+
+        var alreadyMember = await DbContext.StudyGroupMembers
+            .AnyAsync(m => m.StudyGroupId == groupId &&
+                        m.UserId == currentUserId);
+
+        if (alreadyMember)
+            return;
+
+        var membership = new StudyGroupMember
+        {
+            StudyGroupId = groupId,
+            UserId = currentUserId,
+            JoinedAt = DateTime.UtcNow
+        };
+
+        DbContext.StudyGroupMembers.Add(membership);
+        await DbContext.SaveChangesAsync();
+
+        await ReloadStudyGroups();
+    }
+    private async Task LeaveGroup(int groupId)
+    {
+        if (currentUserId is null)
+            return;
+
+        var membership = await DbContext.StudyGroupMembers
+            .FirstOrDefaultAsync(m => m.StudyGroupId == groupId &&
+                                    m.UserId == currentUserId);
+
+        if (membership is null)
+            return;
+
+        DbContext.StudyGroupMembers.Remove(membership);
+        await DbContext.SaveChangesAsync();
+
+        await ReloadStudyGroups();
+    }
+
+    private async Task ReloadStudyGroups()
+{
+    studyGroups = await DbContext.StudyGroups
+        .Include(group => group.Course)
+        .Include(group => group.Members)
+            .ThenInclude(member => member.User)
+        .OrderBy(group => group.DateTime)
+        .ToListAsync();
+}
     private async Task DeleteGroup(int id)
     {
         confirmDeleteId = null;

@@ -14,6 +14,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Course> Courses { get; set; }
 
+    public DbSet<StudyGroupMember> StudyGroupMembers { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -23,5 +25,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany(c => c.StudyGroups)
             .HasForeignKey(sg => sg.CourseId)
             .OnDelete(DeleteBehavior.Restrict);
-    }
+
+        builder.Entity<StudyGroupMember>()
+            .HasKey(member => new { member.StudyGroupId, member.UserId });
+
+        builder.Entity<StudyGroupMember>()
+            .HasOne(member => member.StudyGroup)
+            .WithMany(group => group.Members)
+            .HasForeignKey(member => member.StudyGroupId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<StudyGroupMember>()
+            .HasOne(member => member.User)
+            .WithMany(user => user.StudyGroupMemberships)
+            .HasForeignKey(member => member.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+            }
 }

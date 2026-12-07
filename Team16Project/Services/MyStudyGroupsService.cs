@@ -52,11 +52,20 @@ public class MyStudyGroupsService
     /// Once a membership table exists, query it here (with the same date range and
     /// Include(g => g.Course)) and joined groups will appear on the profile and calendar.
     /// </summary>
-    private Task<List<StudyGroup>> GetJoinedGroupsAsync(string userId, DateTime? fromUtc, DateTime? toUtc)
-    {
-        return Task.FromResult(new List<StudyGroup>());
-    }
-
+    private Task<List<StudyGroup>> GetJoinedGroupsAsync(
+    string userId,
+    DateTime? fromUtc,
+    DateTime? toUtc)
+{
+    return InRange(
+            _db.StudyGroups
+                .Where(g => g.Members.Any(m => m.UserId == userId)),
+            fromUtc,
+            toUtc)
+        .Include(g => g.Course)
+        .AsNoTracking()
+        .ToListAsync();
+}
     private static IQueryable<StudyGroup> InRange(IQueryable<StudyGroup> query, DateTime? fromUtc, DateTime? toUtc)
     {
         if (fromUtc.HasValue)
