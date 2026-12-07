@@ -28,4 +28,6 @@ public class StudyGroup
     public ApplicationUser? Creator { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<StudyGroupMember> Members { get; set; } = new List<StudyGroupMember>();
 }

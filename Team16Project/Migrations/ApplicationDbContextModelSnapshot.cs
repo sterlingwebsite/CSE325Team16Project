@@ -286,6 +286,24 @@ namespace Team16Project.Migrations
                     b.ToTable("StudyGroups");
                 });
 
+            modelBuilder.Entity("Team16Project.Data.StudyGroupMember", b =>
+                {
+                    b.Property<int>("StudyGroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("StudyGroupId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StudyGroupMembers");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -356,9 +374,38 @@ namespace Team16Project.Migrations
                     b.Navigation("Creator");
                 });
 
+            modelBuilder.Entity("Team16Project.Data.StudyGroupMember", b =>
+                {
+                    b.HasOne("Team16Project.Data.StudyGroup", "StudyGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Team16Project.Data.ApplicationUser", "User")
+                        .WithMany("StudyGroupMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudyGroup");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Team16Project.Data.ApplicationUser", b =>
+                {
+                    b.Navigation("StudyGroupMemberships");
+                });
+
             modelBuilder.Entity("Team16Project.Data.Course", b =>
                 {
                     b.Navigation("StudyGroups");
+                });
+
+            modelBuilder.Entity("Team16Project.Data.StudyGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }
