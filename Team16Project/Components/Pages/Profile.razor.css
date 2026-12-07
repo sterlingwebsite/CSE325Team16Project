@@ -168,6 +168,63 @@
     color: #666;
 }
 
+.danger-zone {
+    margin-top: 3rem;
+    padding: 1.5rem;
+    border: 1px solid #f1aeb5;
+    border-radius: 12px;
+    background-color: #fff5f5;
+}
+
+.danger-zone h2 {
+    margin-top: 0;
+    font-size: 1.25rem;
+}
+
+.danger-zone p {
+    color: #555;
+}
+
+.danger-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.danger-button,
+.cancel-button {
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.danger-button {
+    border: none;
+    background-color: #b02a37;
+    color: white;
+}
+
+.danger-button:hover:not(:disabled) {
+    background-color: #842029;
+}
+
+.cancel-button {
+    border: 1px solid #343a40;
+    background-color: white;
+    color: #343a40;
+}
+
+.danger-button:disabled,
+.cancel-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.error-message {
+    color: #b02a37;
+}
+
 @media (max-width: 600px) {
     .profile-page {
         padding: 1.25rem 1rem;

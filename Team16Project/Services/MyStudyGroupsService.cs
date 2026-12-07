@@ -37,21 +37,12 @@ public class MyStudyGroupsService
 
         var joined = await GetJoinedGroupsAsync(userId, fromUtc, toUtc);
 
-        var createdIds = created.Select(g => g.Id).ToHashSet();
-
         return created.Select(g => new MyStudyGroup(g, MyGroupRole.Created))
-            .Concat(joined
-                .Where(g => !createdIds.Contains(g.Id))
-                .Select(g => new MyStudyGroup(g, MyGroupRole.Joined)))
+            .Concat(joined.Select(g => new MyStudyGroup(g, MyGroupRole.Joined)))
             .OrderBy(m => m.Group.DateTime)
             .ToList();
     }
-
-    /// <summary>
-    /// Groups the user has joined. Joining isn't built yet, so this returns no groups.
-    /// Once a membership table exists, query it here (with the same date range and
-    /// Include(g => g.Course)) and joined groups will appear on the profile and calendar.
-    /// </summary>
+    
     private Task<List<StudyGroup>> GetJoinedGroupsAsync(
     string userId,
     DateTime? fromUtc,

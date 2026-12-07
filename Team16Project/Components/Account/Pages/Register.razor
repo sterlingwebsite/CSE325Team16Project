@@ -25,6 +25,12 @@
     </div>
 
     <div class="mb-3">
+        <label for="displayName">Display name</label>
+        <InputText id="displayName" @bind-Value="Input.DisplayName" class="form-control" />
+        <ValidationMessage For="() => Input.DisplayName" class="text-danger" />
+    </div>
+
+    <div class="mb-3">
         <label for="bio">Bio (optional)</label>
         <InputTextArea id="bio" @bind-Value="Input.Bio" class="form-control" />
     </div>
@@ -54,6 +60,7 @@
         {
             UserName = Input.Email,
             Email = Input.Email,
+            DisplayName = Input.DisplayName.Trim(),
             Bio = Input.Bio
         };
 
@@ -76,6 +83,11 @@
 
         [Required, StringLength(100, MinimumLength = 8)]
         public string Password { get; set; } = "";
+
+        [Required(ErrorMessage = "Please enter a display name.")]
+        [RegularExpression(@"\s*\S.*", ErrorMessage = "Please enter a display name.")]
+        [StringLength(50, ErrorMessage = "Keep the display name under 50 characters.")]
+        public string DisplayName { get; set; } = "";
 
         [StringLength(500)]
         public string? Bio { get; set; }

@@ -111,6 +111,7 @@
     private class ProfileForm
     {
         [Required(ErrorMessage = "Please enter a display name.")]
+        [RegularExpression(@"\s*\S.*", ErrorMessage = "Please enter a display name.")]
         [StringLength(50, ErrorMessage = "Keep the display name under 50 characters.")]
         public string DisplayName { get; set; } = string.Empty;
 
