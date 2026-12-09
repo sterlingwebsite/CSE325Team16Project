@@ -99,40 +99,36 @@
                         }
 
                         <div class="members-section">
-                        <h3>Members (@group.Members.Count)</h3>
+                            <h3>Members (@group.Members.Count)</h3>
 
-                        @if (group.Members.Any())
+                            @if (group.Members.Any())
+                            {
+                                <ul class="members-list">
+                                    @foreach (var member in group.Members)
+                                    {
+                                        <li>@(string.IsNullOrWhiteSpace(member.User.DisplayName) ? "Classmate" : member.User.DisplayName)
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p>No members yet. Be the first to join!</p>
+                            }
+                        </div>
+
+                        @if (currentUserId is null)
                         {
-                            <ul class="members-list">
-                                @foreach (var member in group.Members)
-                                {
-                                    <li>@(member.User.UserName ?? member.User.Email)</li>
-                                }
-                            </ul>
+                            <a class="join-button" href="/Account/Login?returnUrl=/study-groups">Join group</a>
+                        }
+                        else if (group.Members.Any(m => m.UserId == currentUserId))
+                        {
+                            <button class="leave-button" @onclick="() => LeaveGroup(group.Id)">Leave group</button>
                         }
                         else
                         {
-                            <p>No members yet. Be the first to join!</p>
+                            <button class="join-button" @onclick="() => JoinGroup(group.Id)">Join group</button>
                         }
-                    </div>
-
-                    @if (currentUserId is not null && group.CreatorId != currentUserId)
-                {
-                    @if (group.Members.Any(m => m.UserId == currentUserId))
-                    {
-                        <button class="leave-button"
-                                @onclick="() => LeaveGroup(group.Id)">
-                            Leave Group
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="join-button"
-                                @onclick="() => JoinGroup(group.Id)">
-                            Join Group
-                        </button>
-                    }
-                }
 
                         @if (currentUserId is not null && group.CreatorId == currentUserId)
                         {
@@ -190,7 +186,7 @@
                 .ThenInclude(member => member.User)
             .OrderBy(group => group.DateTime)
             .ToListAsync();
-                }
+        }
         catch
         {
             errorMessage = "We couldn't load the study groups. Please try again later.";
@@ -202,15 +198,14 @@
     }
 
     private async Task JoinGroup(int groupId)
-{
+    {
         if (currentUserId is null)
             return;
 
         var group = await DbContext.StudyGroups
             .FirstOrDefaultAsync(g => g.Id == groupId);
 
-        // The group must exist and the creator cannot join their own group.
-        if (group is null || group.CreatorId == currentUserId)
+        if (group is null)
             return;
 
         var alreadyMember = await DbContext.StudyGroupMembers
@@ -251,21 +246,20 @@
     }
 
     private async Task ReloadStudyGroups()
-{
-    studyGroups = await DbContext.StudyGroups
-        .Include(group => group.Course)
-        .Include(group => group.Members)
-            .ThenInclude(member => member.User)
-        .OrderBy(group => group.DateTime)
-        .ToListAsync();
-}
+    {
+        studyGroups = await DbContext.StudyGroups
+            .Include(group => group.Course)
+            .Include(group => group.Members)
+                .ThenInclude(member => member.User)
+            .OrderBy(group => group.DateTime)
+            .ToListAsync();
+    }
     private async Task DeleteGroup(int id)
     {
         confirmDeleteId = null;
 
         var group = await DbContext.StudyGroups.FirstOrDefaultAsync(g => g.Id == id);
 
-        // Re-check ownership on the server; the buttons alone aren't a security boundary.
         if (group is null || currentUserId is null || group.CreatorId != currentUserId)
         {
             return;

@@ -5,6 +5,8 @@
 @using Team16Project.Services
 @inject MyStudyGroupsService MyGroups
 @inject UserManager<ApplicationUser> UserManager
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components
 
 <PageTitle>My Profile</PageTitle>
 
@@ -37,6 +39,35 @@
         </div>
 
         @RenderGroups(MyGroupRole.Joined, "You haven't joined any study groups yet.")
+    </section>
+
+    <section class="danger-zone">
+        <h2>Delete account</h2>
+        <p>
+            This permanently deletes your account and every study group you created.
+            You'll also leave any groups you joined. This can't be undone.
+        </p>
+
+        @if (showDeleteConfirm)
+        {
+            <p><strong>Are you sure you want to delete your account?</strong></p>
+            <div class="danger-actions">
+                <form method="post" action="/Account/DeleteAccount" data-enhance="false">
+                    <AntiforgeryToken />
+                    <button type="submit" class="danger-button">Yes, delete my account</button>
+                </form>
+                <button class="cancel-button" @onclick="() => showDeleteConfirm = false">Cancel</button>
+            </div>
+        }
+        else
+        {
+            <button class="danger-button" @onclick="() => showDeleteConfirm = true">Delete account</button>
+        }
+
+        @if (DeleteError)
+        {
+            <p class="error-message">We couldn't delete your account. Please try again.</p>
+        }
     </section>
 </div>
 
@@ -89,7 +120,7 @@
             <div class="study-groups-list">
                 @foreach (var group in upcoming)
                 {
-                    var isNext = group == nextUp;
+                    var isNext = group.Id == nextUp?.Id;
                     <article class="study-group-card @(isNext ? "next-up" : "")">
                         @if (isNext)
                         {
@@ -128,4 +159,8 @@
             </ul>
         }
     };
+
+    private bool showDeleteConfirm;
+    [SupplyParameterFromQuery(Name = "deleteError")]
+    public bool DeleteError { get; set; }
 }

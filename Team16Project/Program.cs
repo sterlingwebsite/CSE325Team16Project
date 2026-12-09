@@ -5,11 +5,9 @@ using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Configure PostgreSQL database connection.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -35,7 +33,6 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -58,6 +55,49 @@ app.MapPost("/Account/Logout", async (SignInManager<ApplicationUser> signInManag
 {
     await signInManager.SignOutAsync();
     logger.LogInformation("User signed out.");
+    return Results.Redirect("/");
+});
+
+app.MapPost("/Account/DeleteAccount", async (
+    HttpContext httpContext,
+    ApplicationDbContext db,
+    UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager,
+    ILogger<Program> logger) =>
+{
+    var user = await userManager.GetUserAsync(httpContext.User);
+    if (user is null)
+    {
+        return Results.Redirect("/");
+    }
+
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    try
+    {
+        var createdGroups = await db.StudyGroups
+            .Where(g => g.CreatorId == user.Id)
+            .ToListAsync();
+
+        db.StudyGroups.RemoveRange(createdGroups);
+        await db.SaveChangesAsync();
+
+        var result = await userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            await transaction.RollbackAsync();
+            return Results.Redirect("/profile?deleteError=true");
+        }
+
+        await transaction.CommitAsync();
+    }
+    catch (Exception ex)
+    {
+        await transaction.RollbackAsync();
+        logger.LogError(ex, "Account deletion failed.");
+        return Results.Redirect("/profile?deleteError=true");
+    }
+
+    await signInManager.SignOutAsync();
     return Results.Redirect("/");
 });
 

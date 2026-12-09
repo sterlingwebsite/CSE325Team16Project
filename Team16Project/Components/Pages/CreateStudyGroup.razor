@@ -140,7 +140,6 @@
             }
             else
             {
-                // Start from the group's saved values so nothing is overwritten unless changed.
                 model = new StudyGroupForm
                 {
                     Title = group.Title,
@@ -185,7 +184,6 @@
             return;
         }
 
-        // Store as UTC. Npgsql requires a UTC kind for timestamp columns.
         var dateTime = DateTime.SpecifyKind(
             model.Date!.Value.Date + time.ToTimeSpan(),
             DateTimeKind.Utc);

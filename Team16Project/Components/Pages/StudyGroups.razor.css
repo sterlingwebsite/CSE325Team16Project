@@ -140,6 +140,13 @@
     color: white;
 }
 
+a.join-button {
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
 @media (max-width: 600px) {
     .study-groups-page {
         padding: 1.25rem 1rem;
