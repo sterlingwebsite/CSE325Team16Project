@@ -147,6 +147,30 @@ a.join-button {
     box-sizing: border-box;
 }
 
+.group-search {
+    min-width: 260px;
+    max-width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: white;
+    color: #212529;
+    font: inherit;
+}
+
+.group-search:focus {
+    outline: none;
+    border-color: #343a40;
+    box-shadow: 0 0 0 0.2rem rgba(52, 58, 64, 0.25);
+}
+
+@media (max-width: 600px) {
+    .group-search {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
 @media (max-width: 600px) {
     .study-groups-page {
         padding: 1.25rem 1rem;

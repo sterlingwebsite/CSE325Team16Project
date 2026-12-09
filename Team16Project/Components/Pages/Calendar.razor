@@ -28,35 +28,48 @@
         </div>
     </div>
 
-    <div class="calendar-grid" role="grid" aria-label="@monthStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture)">
-        @foreach (var dayName in DayNames)
-        {
-            <div class="day-name" role="columnheader">@dayName</div>
-        }
-
-        @for (var day = gridStart; day < gridEnd; day = day.AddDays(1))
-        {
-            var inMonth = day.Month == monthStart.Month;
-            var isToday = day == today;
-            var events = groupsByDay.TryGetValue(day, out var found) ? found : null;
-
-            <div class="day-cell @(inMonth ? "" : "other-month") @(isToday ? "today" : "")" role="gridcell">
-                <span class="day-number">@day.Day</span>
-                @if (events is not null)
-                {
-                    @foreach (var item in events)
+    <div class="calendar-scroll">
+        <table class="calendar-table" aria-label="@monthStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture)">
+            <thead>
+                <tr>
+                    @foreach (var dayName in DayNames)
                     {
-                        <div class="event @RoleClass(item.Role)"
-                             title="@item.Group.DateTime.ToString("h:mm tt") UTC · @item.Group.Title (@item.Group.Course.Code, @item.Group.MeetingFormat)">
-                            <span class="event-time">@item.Group.DateTime.ToString("h:mm tt")</span>
-                            <span class="event-title">@item.Group.Title</span>
-                        </div>
+                        <th scope="col">@dayName</th>
                     }
-                }
-            </div>
-        }
-    </div>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var weekStart = gridStart; weekStart < gridEnd; weekStart = weekStart.AddDays(7))
+                {
+                    <tr>
+                        @for (var day = weekStart; day < weekStart.AddDays(7); day = day.AddDays(1))
+                        {
+                            var inMonth = day.Month == monthStart.Month;
+                            var isToday = day == today;
+                            var events = groupsByDay.TryGetValue(day, out var found) ? found : null;
 
+                            <td class="day-cell @(inMonth ? "" : "other-month") @(isToday ? "today" : "")"
+                                aria-current="@(isToday ? "date" : null)">
+                                <span class="day-number">@day.Day</span>
+                                @if (events is not null)
+                                {
+                                    @foreach (var item in events)
+                                    {
+                                        <div class="event @RoleClass(item.Role)"
+                                             title="@item.Group.DateTime.ToString("h:mm tt") UTC · @item.Group.Title (@item.Group.Course.Code, @item.Group.MeetingFormat)">
+                                            <span class="event-time">@item.Group.DateTime.ToString("h:mm tt")</span>
+                                            <span class="event-title">@item.Group.Title</span>
+                                        </div>
+                                    }
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    
     <section class="month-agenda">
         <h2>This month</h2>
         @if (monthGroups.Count == 0)

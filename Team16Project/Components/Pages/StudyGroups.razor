@@ -42,6 +42,10 @@
                         <option value="@course.Id">@course.Code - @course.Title</option>
                     }
                 </select>
+
+                <label for="groupSearch" class="visually-hidden">Search study groups</label>
+                <input id="groupSearch" type="search" class="group-search" placeholder="Search by title, course, or description"
+                       @bind="searchText" @bind:event="oninput" />
             </div>
         }
 
@@ -55,8 +59,8 @@
         else if (filteredStudyGroups.Count == 0)
         {
             <div class="empty-state">
-                <h2>No study groups for this course</h2>
-                <p>Try selecting another course or choose All courses.</p>
+                <h2>No matching study groups</h2>
+                <p>Try a different search or choose All courses.</p>
             </div>
         }
         else
@@ -162,13 +166,34 @@
     private string? currentUserId;
     private int? confirmDeleteId;
 
-    private List<StudyGroup> filteredStudyGroups =>
-        string.IsNullOrEmpty(selectedCourseId)
-            ? studyGroups
-            : studyGroups
-                .Where(group => group.CourseId.ToString() == selectedCourseId)
-                .ToList();
+    private string searchText = "";
 
+    private List<StudyGroup> filteredStudyGroups
+    {
+        get
+        {
+            IEnumerable<StudyGroup> results = studyGroups;
+
+            if (!string.IsNullOrEmpty(selectedCourseId))
+            {
+                results = results.Where(group => group.CourseId.ToString() == selectedCourseId);
+            }
+
+            var terms = searchText
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            foreach (var term in terms)
+            {
+                results = results.Where(group =>
+                    group.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (group.Description ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    group.Course.Code.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    group.Course.Title.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return results.ToList();
+        }
+    }
     protected override async Task OnInitializedAsync()
     {
         try

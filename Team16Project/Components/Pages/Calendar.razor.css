@@ -93,20 +93,26 @@
     color: white;
 }
 
-.calendar-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    border-top: 1px solid #ddd;
-    border-left: 1px solid #ddd;
-    border-radius: 8px;
-    overflow: hidden;
+.day-cell.other-month {
+    color: #595959;
+    background-color: #f8f9fa;
+}
+
+.day-cell.other-month .day-number {
+    color: #595959;
+}
+
+.calendar-table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    table-layout: fixed;
     background-color: white;
 }
 
-.day-name {
+.calendar-table th {
     padding: 0.5rem;
-    border-right: 1px solid #ddd;
-    border-bottom: 1px solid #ddd;
+    border: 1px solid #ddd;
     background-color: #f8f9fa;
     font-size: 0.85rem;
     font-weight: 700;
@@ -115,33 +121,24 @@
 }
 
 .day-cell {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-height: 6.5rem;
+    height: 6.5rem;
     padding: 0.35rem;
-    border-right: 1px solid #ddd;
-    border-bottom: 1px solid #ddd;
+    border: 1px solid #ddd;
+    vertical-align: top;
     min-width: 0;
-}
-
-.day-cell.other-month {
-    background-color: #fafafa;
-}
-
-.day-cell.other-month .day-number {
-    color: #aaa;
+    overflow: hidden;
 }
 
 .day-number {
-    align-self: flex-end;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #343a40;
+    display: block;
     width: 1.7rem;
     height: 1.7rem;
+    margin: 0 0 0.25rem auto;
     line-height: 1.7rem;
     text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #212529;
     border-radius: 50%;
 }
 
@@ -276,13 +273,22 @@
         font-size: 1.15rem;
     }
 
+    .calendar-table {
+        min-width: 0;
+    }
+
+    .calendar-table th {
+        font-size: 0.7rem;
+        padding: 0.3rem;
+    }
+
     .day-cell {
-        min-height: 3.5rem;
+        height: 3.5rem;
         padding: 0.2rem;
     }
 
     .day-number {
-        align-self: center;
+        margin: 0 auto;
         width: 1.5rem;
         height: 1.5rem;
         line-height: 1.5rem;
